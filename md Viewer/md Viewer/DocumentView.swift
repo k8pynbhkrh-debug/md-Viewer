@@ -24,6 +24,7 @@ struct DocumentView: View {
     /// `DocumentWorkspaceView`, so it survives the active tab changing.
     var onShowDocumentList: () -> Void = {}
 
+    @Environment(\.showsBarAtSide) private var showsBarAtSide
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @State private var highlightr = Highlightr()
@@ -42,6 +43,23 @@ struct DocumentView: View {
     /// document; the iPhone gets the document-list button instead.
     private var showsTabBar: Bool {
         horizontalSizeClass == .regular && store.documents.count > 1
+    }
+
+    /// The side bar beside the keyboard of a folded iPhone Duo has room for
+    /// three buttons and fills up from the leading group, whatever the
+    /// priorities say. Where the keyboard can come up below this bar — in the
+    /// editor and when searching a large document shown as text — only Cancel
+    /// or Close is in that group there; elsewhere the arrangement is unchanged.
+    private var secondaryLeadingPlacement: ToolbarItemPlacement {
+        showsBarAtSide && (session.isEditing || session.showsLargeDocumentAsText)
+            ? .primaryAction : .cancellationAction
+    }
+
+    private var savePlacement: ToolbarItemPlacement {
+        #if !targetEnvironment(macCatalyst)
+        if #available(iOS 27.0, *), showsBarAtSide { return .topBarPinnedTrailing }
+        #endif
+        return .primaryAction
     }
 
     private var showsDocumentListButton: Bool {
@@ -333,7 +351,8 @@ struct DocumentView: View {
                     // toolbar action switches to `SelectableTextView` for that.
                     // Kept for Mac Catalyst, where inline selection does work.
                     .textSelection(.enabled)
-                    .keepsReadingPosition(with: previewPosition, session: session)
+                    .keepsReadingPosition(with: previewPosition, session: session,
+                                          width: geometry.size.width)
             }
         }
     }
@@ -357,12 +376,12 @@ struct DocumentView: View {
     @ToolbarContentBuilder
     private var documentListItem: some ToolbarContent {
         if showsNewDocumentButton {
-            ToolbarItem(placement: .cancellationAction) {
+            ToolbarItem(placement: secondaryLeadingPlacement) {
                 NewDocumentMenu(store: store)
             }
         }
         if showsDocumentListButton {
-            ToolbarItem(placement: .cancellationAction) {
+            ToolbarItem(placement: secondaryLeadingPlacement) {
                 Button("Open Documents", systemImage: "square.on.square") {
                     onShowDocumentList()
                 }
@@ -392,8 +411,9 @@ struct DocumentView: View {
                                    ? "Discards the new document"
                                    : "Returns to the preview without keeping the changes")
             }
+            .staysInBar()
             documentListItem
-            ToolbarItem(placement: .cancellationAction) {
+            ToolbarItem(placement: secondaryLeadingPlacement) {
                 // Step-by-step undo of individual typing bursts, in addition to
                 // "Cancel" (discard everything).
                 Button("Undo", systemImage: "arrow.uturn.backward") {
@@ -411,7 +431,7 @@ struct DocumentView: View {
                     .disabled(session.isSaving || session.editedText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 }
             }
-            ToolbarItem(placement: .primaryAction) {
+            ToolbarItem(placement: savePlacement) {
                 Button("Save", systemImage: "checkmark") {
                     if session.isDraft {
                         showExporter = true
@@ -425,6 +445,7 @@ struct DocumentView: View {
                                    ? "Saves the text as a new file"
                                    : "Overwrites the file with the edited text")
             }
+            .staysInBar()
         } else if session.isSelectingText && !session.showsLargeDocumentAsText {
             // Text-selection mode: the only way out is "Done" (or the X, which
             // also just returns to the rendered view — it does not close the
@@ -433,18 +454,26 @@ struct DocumentView: View {
                 Button("Close", systemImage: "xmark") { session.isSelectingText = false }
                     .accessibilityHint("Returns to the rendered document")
             }
+            .staysInBar()
             findItem
+                .staysInBar()
             ToolbarItem(placement: .primaryAction) {
                 Button("Done") { session.isSelectingText = false }
             }
+            .staysInBar()
         } else {
             ToolbarItem(placement: .cancellationAction) {
                 Button("Close", systemImage: "xmark") { store.userClose(session.id) }
                     .accessibilityHint("Closes the document")
             }
+            .staysInBar()
             documentListItem
             if session.isLoaded {
+                // The "…" menu takes one of the three places beside the
+                // keyboard, so Find gives way to Edit there: the keyboard is
+                // only up in this view while the search field is open.
                 findItem
+                    .staysInBar(!(showsBarAtSide && session.showsLargeDocumentAsText))
                 // A large document shown as text is selectable already.
                 if !session.showsLargeDocumentAsText {
                 #if targetEnvironment(macCatalyst)
@@ -482,6 +511,7 @@ struct DocumentView: View {
                     Button("Edit", systemImage: "pencil") { session.beginEditing() }
                         .accessibilityHint("Edits the Markdown text")
                 }
+                .staysInBar()
             }
         }
     }
@@ -516,6 +546,28 @@ struct DocumentView: View {
     private func discardEditing() {
         if session.discardEditing() == .closeDocument {
             store.close(session.id, discardingChanges: true)
+        }
+    }
+}
+
+private extension EnvironmentValues {
+    /// The system shows the bar at the side (iPhone Duo).
+    var showsBarAtSide: Bool {
+        if #available(iOS 27.1, macCatalyst 27.1, *) { toolbarVerticalEdge != nil } else { false }
+    }
+}
+
+private extension ToolbarContent {
+    /// Marks an action that must stay visible when the bar runs short — the
+    /// side bar of a folded iPhone Duo, a narrow window. Everything else may
+    /// move to the system's "…" menu. Before iOS 27 the system has no such
+    /// choice and the bar is unchanged.
+    @ToolbarContentBuilder
+    func staysInBar(_ stays: Bool = true) -> some ToolbarContent {
+        if #available(iOS 27.0, macCatalyst 27.0, *) {
+            visibilityPriority(stays ? .high : .automatic)
+        } else {
+            self
         }
     }
 }

@@ -56,6 +56,13 @@ class FindableTextView: UITextView {
     /// Keeps the reading position across view changes — see
     /// `ReadingPositionViews.swift`. Set by the representable.
     var positionKeeper: TextViewPositionKeeper?
+    /// Keeps the passage when this view's width changes (fold, rotation).
+    private var widthKeeper: WidthChangePositionKeeper?
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        widthKeeper?.layoutChanged()
+    }
 
     override init(frame: CGRect, textContainer: NSTextContainer?) {
         super.init(frame: frame, textContainer: textContainer)
@@ -77,7 +84,10 @@ class FindableTextView: UITextView {
 
     override func didMoveToWindow() {
         super.didMoveToWindow()
-        if window != nil { positionKeeper?.appeared() }
+        if window != nil {
+            positionKeeper?.appeared()
+            if widthKeeper == nil { widthKeeper = WidthChangePositionKeeper(textView: self) }
+        }
         presentPendingFindWhenVisible()
     }
 
@@ -139,6 +149,13 @@ struct EditorFindBridge: UIViewRepresentable {
         weak var session: DocumentSession?
         private var positionKeeper: TextViewPositionKeeper?
         private var caretKeeper: CaretVisibilityKeeper?
+        private var widthKeeper: WidthChangePositionKeeper?
+
+        /// This view has the editor's size, so its layout follows the editor's.
+        override func layoutSubviews() {
+            super.layoutSubviews()
+            DispatchQueue.main.async { [weak self] in self?.widthKeeper?.layoutChanged() }
+        }
 
         override init(frame: CGRect) {
             super.init(frame: frame)
@@ -153,6 +170,7 @@ struct EditorFindBridge: UIViewRepresentable {
                 positionKeeper?.disappearing()
                 positionKeeper = nil
                 caretKeeper = nil
+                widthKeeper = nil
             }
             super.willMove(toWindow: newWindow)
         }
@@ -192,7 +210,11 @@ struct EditorFindBridge: UIViewRepresentable {
                     found.isFindInteractionEnabled = true
                     textView = found
                     if let session {
-                        caretKeeper = CaretVisibilityKeeper(textView: found)
+                        let caretKeeper = CaretVisibilityKeeper(textView: found)
+                        self.caretKeeper = caretKeeper
+                        widthKeeper = WidthChangePositionKeeper(
+                            textView: found, revealCaret: { [weak caretKeeper] in caretKeeper?.revealCaret() })
+                        widthKeeper?.layoutChanged()
                         positionKeeper = TextViewPositionKeeper(textView: found, session: session, kind: .editor)
                         positionKeeper?.appeared()
                     }

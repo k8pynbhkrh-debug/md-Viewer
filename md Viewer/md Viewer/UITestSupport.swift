@@ -11,14 +11,17 @@ import UIKit
 /// - `-mdviewerSeedFolders <a,b,…>` — create these folders in the app's
 ///   Documents/UITest directory and grant image access to each (what the
 ///   folder picker would do).
-/// - `-mdviewerOpenFixture <plain|readonly|remote|image|large>` — write a
+/// - `-mdviewerOpenFixture <plain|readonly|remote|image|large|long>` — write a
 ///   Markdown file (in UITest/doc-<kind>) and open it as a tab. `large` is
 ///   just above `LargeDocument.appThreshold` (shown as text); `readonly`
 ///   puts it in a write-protected folder, so saving must fail with a visible
 ///   error; `remote` adds an http(s) image without alt text; `image` adds a
 ///   local image "Testbild" next to it (grant access with
-///   `-mdviewerSeedFolders doc-image`).
+///   `-mdviewerSeedFolders doc-image`). `long` has 120 numbered paragraphs
+///   that wrap differently at every width.
 /// - `-mdviewerShareFixtures` — files for the Share-extension tests.
+/// - `-mdviewerShowShareFixtures` — opens the folder with these files in the
+///   Files app (tapping through to it fails there on the iOS 27.2 simulator).
 enum UITestSupport {
     private static var arguments: [String] { ProcessInfo.processInfo.arguments }
 
@@ -54,6 +57,9 @@ enum UITestSupport {
         if arguments.contains("-mdviewerShareFixtures") {
             writeShareFixtures()
         }
+        if arguments.contains("-mdviewerShowShareFixtures") {
+            showShareFixturesInFiles()
+        }
         if let kind = value(after: "-mdviewerOpenFixture") {
             let folder = fixtureRoot.appendingPathComponent("doc-\(kind)", isDirectory: true)
             try? fileManager.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -75,6 +81,10 @@ enum UITestSupport {
                     large += "Paragraph with **bold** text and more words to fill the page.\n\n"
                 }
                 text = large
+            case "long":
+                let words = "Some prose that is long enough to wrap onto several lines on a phone, so that a different width moves everything below it."
+                text = "# Long fixture\n\n" + (1...120)
+                    .map { "Paragraph \($0) begins here. \(words)\n\n" }.joined()
             default:
                 text = "# Fixture\n\nOriginal text.\n"
             }
@@ -113,6 +123,21 @@ enum UITestSupport {
         write("Large.md", Data(large.utf8))
         write("Remote.md", Data("# Remote image\n\n![](https://example.com/x.png)\n\nText after the image.\n".utf8))
         write("Normal.md", Data("# Shared note\n\nHello from the share test.\n".utf8))
+    }
+
+    private static func showShareFixturesInFiles() {
+        var link = URLComponents()
+        link.scheme = "shareddocuments"
+        link.host = ""
+        link.path = fixtureRoot.appendingPathComponent("Share", isDirectory: true).path
+        guard let url = link.url else { return }
+        // iOS ignores the request until the app is active.
+        Task { @MainActor in
+            while UIApplication.shared.applicationState != .active {
+                try? await Task.sleep(for: .milliseconds(200))
+            }
+            await UIApplication.shared.open(url)
+        }
     }
 
     /// Restores write permission below `url` so a reset can delete a

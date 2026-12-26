@@ -18,6 +18,11 @@ Tests grün sind. **[manuell]** heißt: am Gerät bzw. im Simulator ausprobieren
       Sessions nicht dazwischenfunken:
       `xcrun simctl create "md UITest" "iPhone 17"`, dann
       `xcrun simctl spawn <id> defaults write -g AppleLanguages -array en` und neu booten.
+- [ ] Unit- und UI-Tests zusätzlich auf einem Simulator **iPhone Duo** (zugeklappt) grün:
+      `MD_VIEWER_SIM_NAME="<Name des Duo-Simulators>" .claude/skills/run-md-viewer/driver.sh test`.
+      Nur dort sitzt die Leiste an der Seite; ein normales iPhone prüft sie nicht mit.
+- [ ] Bei den Tastatur-Tests (`CaretVisibilityTests`) muss die Bildschirmtastatur
+      sichtbar sein: im Simulator I/O → Keyboard → „Connect Hardware Keyboard" aus.
 - [ ] Build ohne neue Warnungen: iOS-Simulator und Mac Catalyst.
 
 ## 2. Bilder (Image-Loader)
@@ -129,6 +134,10 @@ Große Dokumente in der App (über 50 KB, `LargeDocument.appThreshold`):
 
 - [ ] **iPhone** (echtes Gerät): Öffnen über Dateien und Teilen, Bearbeiten, Speichern,
       Bilder, Mermaid, Ordnerzugriffe.
+- [ ] **iPhone Duo** (Simulator, Klappen über Device Hub): Zugeklappt sind Schließen,
+      Suchen und Bearbeiten bzw. Abbrechen und Speichern direkt sichtbar. Aufgeklappt
+      nutzt der Text die volle Breite. Klappen beim Lesen behält die Textstelle, Klappen
+      beim Schreiben behält Text und Schreibzeile über der Tastatur.
 - [ ] **iPad**: dasselbe, dazu Querformat und Split View. Wo es Hover gibt: Tastatur
       und Trackpad.
 - [ ] **Mac (Catalyst)**: Öffnen per Doppelklick und ⌘O, formatierte bzw. auswählbare
