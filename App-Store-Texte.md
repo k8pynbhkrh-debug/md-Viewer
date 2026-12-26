@@ -240,8 +240,12 @@ This version removes the only network code path the app had: images referenced b
 ## iOS 1.7: iPhone Duo und iOS 27 (T-2026-479, 26.12.2026)
 
 Build: iOS **1.7 (18)**, gebaut mit Xcode 27.2, von `main` ab Merge `7f5c337`. Nur iOS,
-macOS bleibt bei 1.5.1. Noch **nicht** zur Prüfung eingereicht, dafür braucht es Erics
-ausdrückliches Ja.
+macOS bleibt bei 1.5.1. ASC-Version `596d6e86-b5c7-4be8-9708-75035ee65f04`, Screenshots
+von 1.6.1 übernommen.
+
+> **26.12.2026: zur Prüfung eingereicht** (Erics Freigabe, per `ci/asc-submit.sh`):
+> Submission `b1974817-501f-4d59-92d1-fdd85d97ca28`, **WAITING_FOR_REVIEW**, Release
+> automatisch nach Freigabe.
 
 ### Neu in dieser Version / Release Notes: iOS 1.7 (de-DE)
 
