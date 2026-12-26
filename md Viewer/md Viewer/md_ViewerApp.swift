@@ -25,6 +25,7 @@ struct md_ViewerApp: App {
         // UI tests: clear persisted state before the stores read it.
         UITestSupport.resetIfRequested()
         #endif
+        _ = KeyboardFrameTracker.shared // from the start, see there
         _store = State(initialValue: OpenDocumentsStore())
         _imageAccessStore = State(initialValue: ImageFolderAccessStore())
         #if targetEnvironment(macCatalyst)

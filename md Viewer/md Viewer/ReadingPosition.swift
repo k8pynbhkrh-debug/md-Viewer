@@ -293,7 +293,8 @@ struct ReadingAnchor: Equatable {
     /// The passage at the top of the screen.
     var position: ReadingPosition
     /// The view that captured it. Returning to the *same* kind of view (tab
-    /// switch) restores `contentOffsetY` exactly instead of re-deriving it.
+    /// switch) restores the place exactly: the preview by `contentOffsetY`, a
+    /// text view by `line`.
     var view: ViewKind
     var contentOffsetY: CGFloat
     /// Size of what the view showed (UTF-16 length of its text; for the
@@ -302,4 +303,15 @@ struct ReadingAnchor: Equatable {
     var textLength: Int
     /// Editor only: the caret / selection, restored with a tab switch.
     var selection: NSRange?
+    /// Text views only: how far the line of `position` was above the top edge,
+    /// and the width the text was wrapped for — at another width (folded or
+    /// rotated while another tab was shown) the line is a different one. Not
+    /// the pixel offset: a new text view estimates the height of the text
+    /// above anew, and the same offset then shows another passage.
+    var line: Line?
+
+    struct Line: Equatable {
+        var hiddenHeight: CGFloat
+        var viewWidth: CGFloat
+    }
 }

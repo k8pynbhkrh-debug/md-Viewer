@@ -6,7 +6,8 @@
 #  1. App-Store-Connect-API-Key (Rolle "App Manager" genügt für den Upload).
 #  2. Ein "Apple Distribution"-Zertifikat im Login-Schlüsselbund dieses Macs
 #     (`security find-identity -v -p codesigning` muss es zeigen). Backup:
-#     ~/Downloads/md-viewer-Apple-Distribution-BACKUP.p12 (Passwort: mdviewer)
+#     ~/Downloads/md-viewer-Apple-Distribution-BACKUP.p12 (das Passwort gehört in den
+#     Passwort-Manager, nie hierher – dieses Repo ist öffentlich)
 #     – sicher aufbewahren, Apple gibt den privaten Schlüssel nicht erneut aus.
 #  3. Installierte App-Store-Provisioning-Profile "md Viewer App Store" und
 #     "md Viewer ShareExtension App Store" (in md Viewer/ExportOptions.plist

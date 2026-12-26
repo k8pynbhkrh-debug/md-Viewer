@@ -25,28 +25,16 @@ final class ShareExtensionUITests: XCTestCase {
         files.cells.matching(NSPredicate(format: "label BEGINSWITH %@", prefix + ",")).firstMatch
     }
 
-    private func tapCell(_ prefix: String) {
-        let target = cell(prefix)
-        XCTAssertTrue(target.waitForExistence(timeout: 10), "no \(prefix) in Files")
-        // The icon, not the name — tapping the name starts renaming.
-        target.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3)).tap()
-    }
-
-    /// Navigates Files to Documents/UITest/Share — unless it is already
-    /// there (Files remembers the last folder across launches).
+    /// Shows Documents/UITest/Share in Files — unless it is already there
+    /// (Files remembers the last folder across launches). The app opens the
+    /// folder: on the iOS 27.2 simulator, tapping a folder in Files does nothing.
     private func goToFixtures() {
         files.launch()
         if cell("Normal").waitForExistence(timeout: 5) { return }
-        let browse = files.tabBars.buttons["Browse"]
-        XCTAssertTrue(browse.waitForExistence(timeout: 10))
-        browse.tap()
-        browse.tap() // back to the root of "Browse"
-        let onPhone = files.staticTexts["On My iPhone"].firstMatch
-        XCTAssertTrue(onPhone.waitForExistence(timeout: 10))
-        onPhone.tap()
-        tapCell("md Viewer")
-        tapCell("UITest")
-        tapCell("Share")
+        let app = XCUIApplication()
+        app.launchArguments = ["-mdviewerShowShareFixtures"]
+        app.launch()
+        XCTAssertTrue(files.wait(for: .runningForeground, timeout: 20), "Files did not open")
     }
 
     /// Opens `fileName` (without extension) in the Share extension.

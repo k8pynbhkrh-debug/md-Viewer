@@ -230,4 +230,113 @@ final class MdViewerUITests: XCTestCase {
         waitFor(app.staticTexts["Original text."])
         XCTAssertFalse(app.staticTexts["Large document – shown as text"].exists)
     }
+
+    // MARK: - Width changes (T-2026-479)
+
+    /// Number of the first "Paragraph N" that reaches below the top edge.
+    private func topParagraph() -> Int? {
+        let texts = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Paragraph '"))
+        let top = app.navigationBars.firstMatch.frame.maxY
+        for text in texts.allElementsBoundByIndex where text.frame.maxY > top + 4 {
+            return Int(text.label.split(separator: " ")[1])
+        }
+        return nil
+    }
+
+    /// Rotating changes the width like folding the iPhone Duo does: the
+    /// passage at the top stays, and going back does not drift. (±1: the edge
+    /// can lie in the gap between two paragraphs.)
+    func testWidthChangeKeepsThePassageInThePreview() throws {
+        launch(extra: ["-mdviewerOpenFixture", "long"])
+        defer { XCUIDevice.shared.orientation = .portrait }
+        waitFor(app.staticTexts["Long fixture"])
+        // On the text itself: a swipe on the whole app moves nothing on an
+        // unfolded iPhone Duo.
+        let text = app.scrollViews.firstMatch
+        for _ in 0..<4 {
+            text.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.8))
+                .press(forDuration: 0.05, thenDragTo: text.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.2)))
+        }
+        sleep(2)
+        let before = try XCTUnwrap(topParagraph())
+        XCTAssertGreaterThan(before, 5, "the test needs to be well inside the document")
+        for round in 1...2 {
+            XCUIDevice.shared.orientation = .landscapeLeft
+            sleep(3)
+            XCTAssertEqual(try XCTUnwrap(topParagraph()), before, accuracy: 1, "wide, round \(round)")
+            XCUIDevice.shared.orientation = .portrait
+            sleep(3)
+            XCTAssertEqual(try XCTUnwrap(topParagraph()), before, accuracy: 1, "narrow again, round \(round)")
+        }
+    }
+
+    /// The keyboard leaves little room beside it on a folded iPhone Duo:
+    /// Cancel and Save stay in the bar, they do not move to the "…" menu.
+    func testCancelAndSaveStayInTheBarWhileTyping() {
+        launch(extra: ["-mdviewerOpenFixture", "plain"])
+        waitFor(app.buttons["Edit"])
+        app.buttons["Edit"].tap()
+        let editor = app.textViews.firstMatch
+        waitFor(editor)
+        editor.tap()
+        editor.typeText("Unsaved words.")
+        waitFor(app.keyboards.firstMatch)
+        XCTAssertTrue(app.buttons["Cancel"].firstMatch.isHittable)
+        XCTAssertTrue(app.buttons["Save"].isHittable)
+    }
+
+    /// The same while searching a large document, which keeps the reading bar:
+    /// Close, Find and Edit are visible, and beside the keyboard Close and Edit
+    /// stay (there the open search field stands in for Find).
+    func testCloseAndEditStayInTheBarWhileSearchingALargeDocument() {
+        launch(extra: ["-mdviewerOpenFixture", "large"])
+        waitFor(app.textViews["largeDocumentText"])
+        for name in ["Close", "Find", "Edit"] {
+            XCTAssertTrue(app.buttons[name].firstMatch.isHittable, "\(name) is not in the bar while reading")
+        }
+        app.buttons["Find"].firstMatch.tap()
+        waitFor(app.keyboards.firstMatch)
+        sleep(1)
+        // The find bar above the keyboard has a "Close" of its own.
+        let findBar = app.buttons["Next Result"].firstMatch
+        waitFor(findBar)
+        for name in ["Close", "Edit"] {
+            let inBar = app.buttons.matching(NSPredicate(format: "label == %@", name)).allElementsBoundByIndex
+                .contains { $0.isHittable && $0.frame.maxY < findBar.frame.minY }
+            XCTAssertTrue(inBar, "\(name) is not in the bar")
+        }
+    }
+
+    /// Unsaved text, undo and the open "Discard?" question survive.
+    func testWidthChangeKeepsUnsavedTextUndoAndDialog() {
+        launch(extra: ["-mdviewerOpenFixture", "plain"])
+        defer { XCUIDevice.shared.orientation = .portrait }
+        waitFor(app.buttons["Edit"])
+        app.buttons["Edit"].tap()
+        let editor = app.textViews.firstMatch
+        waitFor(editor)
+        editor.tap()
+        editor.typeText("Unsaved words.")
+        XCUIDevice.shared.orientation = .landscapeLeft
+        sleep(2)
+        XCTAssertTrue((editor.value as? String ?? "").contains("Unsaved words."))
+        // Beside the keyboard of a folded iPhone Duo, Undo is in the "…" menu.
+        let undoInMenu = !app.buttons["Undo"].exists
+        if undoInMenu {
+            app.buttons["More"].firstMatch.tap()
+            waitFor(app.buttons["Undo"])
+        }
+        XCTAssertTrue(app.buttons["Undo"].isEnabled)
+        if undoInMenu {
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.3)).tap()
+            sleep(1)
+        }
+        XCTAssertTrue(app.buttons["Save"].isHittable)
+        app.buttons["Cancel"].firstMatch.tap()
+        waitFor(app.buttons["Discard"])
+        XCUIDevice.shared.orientation = .portrait
+        sleep(2)
+        XCTAssertTrue(app.buttons["Discard"].exists, "the open question was dismissed")
+        XCTAssertTrue((editor.value as? String ?? "").contains("Unsaved words."))
+    }
 }
