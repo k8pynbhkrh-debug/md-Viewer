@@ -16,7 +16,7 @@
 # daher bei Build 16. Ein brandneuer Marketing-Version-Strang wird von ASC erst
 # nach 20–40 min verarbeitet — nicht wundern, wenn der Build zunächst nicht
 # auftaucht.
-# macOS 1.1 (englische Lokalisierung): MAC_MARKETING_VERSION=1.1 MAC_BUILD=16 (Default unten).
+# Zuletzt veröffentlicht: macOS 1.5.1 (25). Default unten: 1.6 (26).
 #
 # Zusätzliche Voraussetzungen gegenüber ci/testflight.sh (einmalig, alle per
 # App-Store-Connect-API am 2026-09-04 eingerichtet):
@@ -58,8 +58,11 @@ if [ -z "$KEY_PATH" ] || [ -z "$KEY_ID" ] || [ -z "$ISSUER_ID" ]; then
   echo "Fehlt: --key / --key-id / --issuer" ; exit 2
 fi
 
-MAC_MARKETING_VERSION="${MAC_MARKETING_VERSION:-1.1}"
-MAC_BUILD="${MAC_BUILD:-16}"
+MAC_MARKETING_VERSION="${MAC_MARKETING_VERSION:-1.6}"
+MAC_BUILD="${MAC_BUILD:-26}"
+# Älteste unterstützte macOS-Version (entspricht iOS 17). Ohne die Angabe setzt
+# Xcode 27.2 sie auf 27.2, die App liefe dann auf älteren Macs nicht mehr.
+MAC_MIN_OS="14.0"
 
 REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 XCODE_DIR="$REPO_ROOT/md Viewer"
@@ -88,7 +91,24 @@ xcodebuild \
   -authenticationKeyIssuerID "$ISSUER_ID" \
   MARKETING_VERSION="$MAC_MARKETING_VERSION" \
   CURRENT_PROJECT_VERSION="$MAC_BUILD" \
+  MACOSX_DEPLOYMENT_TARGET="$MAC_MIN_OS" \
   archive
+
+# Nachbedingung: App und Share Extension tragen Mindestversion, Version und Build
+# wie verlangt. Sonst kein Upload.
+APP="$ARCHIVE_PATH/Products/Applications/md Viewer.app"
+PLISTS=("$APP/Contents/Info.plist")
+for x in "$APP"/Contents/PlugIns/*.appex; do PLISTS+=("$x/Contents/Info.plist"); done
+[ "${#PLISTS[@]}" -ge 2 ] || { echo "✗ Share Extension fehlt im Archive"; exit 1; }
+for plist in "${PLISTS[@]}"; do
+  for want in "LSMinimumSystemVersion=$MAC_MIN_OS" \
+              "CFBundleShortVersionString=$MAC_MARKETING_VERSION" \
+              "CFBundleVersion=$MAC_BUILD"; do
+    got="$(/usr/libexec/PlistBuddy -c "Print :${want%%=*}" "$plist")"
+    [ "$got" = "${want#*=}" ] || { echo "✗ $plist: ${want%%=*} ist $got, erwartet ${want#*=}"; exit 1; }
+  done
+done
+echo "✓ Archive geprüft: ab macOS $MAC_MIN_OS, Version $MAC_MARKETING_VERSION ($MAC_BUILD)"
 
 echo "▸ Export + Upload zu App Store Connect …"
 rm -rf "$EXPORT_DIR"

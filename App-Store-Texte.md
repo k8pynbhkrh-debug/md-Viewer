@@ -237,10 +237,28 @@ This version removes the only network code path the app had: images referenced b
 
 ---
 
+## macOS 1.6: Stelle bleibt beim Ändern der Fenstergröße (T-2026-479, 26.12.2026)
+
+Build: macOS **1.6 (26)**, gebaut mit Xcode 27.2 über `ci/testflight-mac.sh`, ab macOS 14.
+Nur Release Notes neu, Beschreibung, Screenshots und Review Notes bleiben wie bei 1.5.1.
+Noch nicht zur Prüfung eingereicht.
+
+### Neu in dieser Version / Release Notes: macOS 1.6 (de-DE)
+
+```
+• Änderst du die Breite des Fensters, bleibst du beim Bearbeiten und in der auswählbaren Ansicht an derselben Stelle im Dokument.
+```
+
+### What's New / Release Notes: macOS 1.6 (en-US)
+
+```
+• When you change the width of the window, you now stay at the same spot in the document while editing and in the selectable view.
+```
+
 ## iOS 1.7: iPhone Duo und iOS 27 (T-2026-479, 26.12.2026)
 
 Build: iOS **1.7 (18)**, gebaut mit Xcode 27.2, von `main` ab Merge `7f5c337`. Nur iOS,
-macOS bleibt bei 1.5.1. ASC-Version `596d6e86-b5c7-4be8-9708-75035ee65f04`, Screenshots
+macOS folgt als 1.6 (siehe oben). ASC-Version `596d6e86-b5c7-4be8-9708-75035ee65f04`, Screenshots
 von 1.6.1 übernommen.
 
 > **26.12.2026: zur Prüfung eingereicht** (Erics Freigabe, per `ci/asc-submit.sh`):

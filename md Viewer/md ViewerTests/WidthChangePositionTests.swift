@@ -38,11 +38,16 @@ struct WidthChangePositionTests {
         try await settle()
     }
 
-    /// The paragraph number at the top edge.
-    private func topParagraph() throws -> Int {
+    /// The character (UTF-16 offset) at the top edge.
+    private func topOffset() throws -> Int {
         let position = try #require(textView.closestPosition(
             to: CGPoint(x: 10, y: textView.contentOffset.y + 2)))
-        let offset = textView.offset(from: textView.beginningOfDocument, to: position)
+        return textView.offset(from: textView.beginningOfDocument, to: position)
+    }
+
+    /// The paragraph number at the top edge.
+    private func topParagraph() throws -> Int {
+        let offset = try topOffset()
         let before = (textView.text as NSString).substring(to: min(offset + 1, textView.text.utf16.count))
         return before.components(separatedBy: "\n\n").count
     }
@@ -52,6 +57,7 @@ struct WidthChangePositionTests {
         textView.setContentOffset(CGPoint(x: 0, y: 6_000), animated: false)
         try await settle()
         let before = try topParagraph()
+        let characterBefore = try topOffset()
         #expect(before > 10)
         for _ in 1...3 {
             try await resize(to: Self.wide)
@@ -59,7 +65,9 @@ struct WidthChangePositionTests {
             try await resize(to: Self.narrow)
             #expect(try topParagraph() == before)
         }
-        #expect(abs(textView.contentOffset.y - 6_000) < 40)
+        // The character, not the pixel offset: that one depends on how high
+        // the text view estimates the text above, and differs on the Mac.
+        #expect(try topOffset() == characterBefore)
     }
 
     @Test("start stays start, end stays end")
@@ -71,6 +79,35 @@ struct WidthChangePositionTests {
         try await settle()
         try await resize(to: Self.narrow)
         #expect(abs(textView.contentSize.height - textView.bounds.height - textView.contentOffset.y) <= 2)
+    }
+
+    @Test("deep in the document the passage stays too", arguments: [CGFloat(3_000), 15_000])
+    func passageStaysFurtherDown(offsetY: CGFloat) async throws {
+        textView.setContentOffset(CGPoint(x: 0, y: offsetY), animated: false)
+        try await settle()
+        let before = try topParagraph()
+        try await resize(to: Self.wide)
+        #expect(try topParagraph() == before)
+        try await resize(to: Self.narrow)
+        #expect(try topParagraph() == before)
+    }
+
+    @Test("the end stays on screen when the view gets wider")
+    func endWhenWidening() async throws {
+        for _ in 0..<8 {
+            textView.setContentOffset(
+                CGPoint(x: 0, y: textView.contentSize.height - textView.bounds.height), animated: false)
+            textView.layoutIfNeeded()
+        }
+        try await settle()
+        try #require(try topParagraph() > 190)
+        try await resize(to: Self.wide)
+        // Laid out on the last page, and not scrolled past the text.
+        let shown = "y \(textView.contentOffset.y), height \(textView.contentSize.height)"
+        let top = try topParagraph()
+        #expect((185...199).contains(top), "paragraph \(top), \(shown)")
+        let end = textView.caretRect(for: textView.endOfDocument)
+        #expect(textView.bounds.insetBy(dx: 0, dy: -2).intersects(end), "end \(end), \(shown)")
     }
 
     @Test("text and selection are untouched")
@@ -121,6 +158,7 @@ struct WidthChangePositionTests {
         host.didMove(toParent: root)
         window.makeKeyAndVisible()
         try await Task.sleep(for: .seconds(2))
+        #if !targetEnvironment(macCatalyst) // The Mac has no on-screen keyboard.
         if session.isEditing {
             // The editor opens the keyboard and brings its caret into view
             // then. After a simulator start that takes several seconds.
@@ -129,6 +167,7 @@ struct WidthChangePositionTests {
             }
             try #require(KeyboardFrameTracker.shared.frame.height > 0, "these tests need the on-screen keyboard")
         }
+        #endif
         try await settle()
 
         func find(_ view: UIView) -> UITextView? {

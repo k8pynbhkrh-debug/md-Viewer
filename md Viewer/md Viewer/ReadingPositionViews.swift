@@ -558,23 +558,75 @@ final class WidthChangePositionKeeper: NSObject {
     private func restore(_ place: Place) {
         guard let textView, textView.window != nil else { return }
         textView.layoutIfNeeded()
-        let y: CGFloat
         switch place.edge {
-        case .start: y = textView.minOffsetY
-        case .end: y = textView.maxOffsetY
-        case nil:
-            let start = textView.beginningOfDocument
-            let length = textView.offset(from: start, to: textView.endOfDocument)
-            guard let top = textView.position(from: start, offset: min(place.top, length)) else { return }
-            y = textView.caretRect(for: top).minY - textView.adjustedContentInset.top
+        case .start: textView.scrollVertically(to: textView.minOffsetY)
+        case .end: scrollToEnd(of: textView)
+        case nil: scrollToTop(place.top, in: textView)
         }
-        textView.scrollVertically(to: y)
         if textView.isFirstResponder, let caret = textView.selectedTextRange?.end,
            (place.top...max(place.top, place.bottom))
             .contains(textView.offset(from: textView.beginningOfDocument, to: caret)) {
             revealCaret()
         }
         restoredOffsetY = textView.contentOffset.y
+    }
+
+    /// Scrolls the line holding the character at UTF-16 offset `top` under the
+    /// top edge.
+    ///
+    /// After a width change `caretRect` is only an estimate for text that is
+    /// not laid out yet. On the Mac it was several screens off and came just
+    /// one screen closer with every look, so the passes ended at another
+    /// passage. The layout is therefore asked to move to the character itself.
+    ///
+    /// - Postcondition: the line is at the top edge, or as close as the end of
+    ///   the document allows.
+    private func scrollToTop(_ top: Int, in textView: UITextView) {
+        let start = textView.beginningOfDocument
+        let length = textView.offset(from: start, to: textView.endOfDocument)
+        let offset = min(top, length)
+        guard let position = textView.position(from: start, offset: offset) else { return }
+        func targetY() -> CGFloat {
+            textView.caretRect(for: position).minY - textView.adjustedContentInset.top
+        }
+        for _ in 0..<4 {
+            textView.scrollVertically(to: targetY())
+            textView.layoutIfNeeded()
+            // Laid out now: the line's real place, no longer the estimate.
+            if abs(targetY() - textView.contentOffset.y) <= 1 { return }
+            moveLayout(to: offset, in: textView)
+        }
+        textView.scrollVertically(to: targetY())
+    }
+
+    /// Scrolls to the end of the document. Like `caretRect`, the content
+    /// height is only an estimate after a width change; on the Mac it was far
+    /// too small, and its lower end showed text from the first pages.
+    ///
+    /// - Postcondition: the last line is laid out and the view is at
+    ///   `maxOffsetY`.
+    private func scrollToEnd(of textView: UITextView) {
+        let length = textView.offset(from: textView.beginningOfDocument, to: textView.endOfDocument)
+        for _ in 0..<4 {
+            let previous = textView.contentOffset.y
+            moveLayout(to: max(0, length - 1), in: textView)
+            textView.scrollVertically(to: textView.maxOffsetY)
+            textView.layoutIfNeeded()
+            if abs(textView.contentOffset.y - previous) <= 1 { break }
+        }
+        textView.scrollVertically(to: textView.maxOffsetY)
+    }
+
+    /// Lays out the text around the character at UTF-16 offset `offset` and
+    /// scrolls there. Does nothing for a text view without TextKit 2.
+    private func moveLayout(to offset: Int, in textView: UITextView) {
+        guard let layout = textView.textLayoutManager,
+              let location = layout.textContentManager?.location(
+                layout.documentRange.location, offsetBy: offset) else { return }
+        let y = layout.textViewportLayoutController.relocateViewport(to: location)
+        textView.scrollVertically(
+            to: y + textView.textContainerInset.top - textView.adjustedContentInset.top)
+        textView.layoutIfNeeded()
     }
 }
 
