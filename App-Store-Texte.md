@@ -241,7 +241,14 @@ This version removes the only network code path the app had: images referenced b
 
 Build: macOS **1.6 (26)**, gebaut mit Xcode 27.2 über `ci/testflight-mac.sh`, ab macOS 14.
 Nur Release Notes neu, Beschreibung, Screenshots und Review Notes bleiben wie bei 1.5.1.
-Noch nicht zur Prüfung eingereicht.
+ASC-Version `123e1096-efc2-4acb-99e4-dc1138a38f24`.
+
+> **26.12.2026: zur Prüfung eingereicht** (Erics Freigabe, per `ci/asc-submit.sh`):
+> Submission `1bcb9a0d-21ff-4eb8-8174-3ff67649a016`, **WAITING_FOR_REVIEW**, Release
+> automatisch nach Freigabe. Vorher grün: Unit-Tests Mac Catalyst (ohne
+> `CaretVisibilityTests`, die brauchen die Bildschirmtastatur). Nicht gemacht: manuelle
+> Mac-Punkte der Release-Checkliste, iOS-Test der geänderten Lesestelle (vor dem
+> nächsten iOS-Release nachholen).
 
 ### Neu in dieser Version / Release Notes: macOS 1.6 (de-DE)
 

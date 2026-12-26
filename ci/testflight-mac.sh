@@ -16,7 +16,8 @@
 # daher bei Build 16. Ein brandneuer Marketing-Version-Strang wird von ASC erst
 # nach 20–40 min verarbeitet — nicht wundern, wenn der Build zunächst nicht
 # auftaucht.
-# Zuletzt veröffentlicht: macOS 1.5.1 (25). Default unten: 1.6 (26).
+# Zuletzt hochgeladen: macOS 1.6 (26), eingereicht am 26.12.2026. Default unten vor dem
+# nächsten Upload erhöhen (Build ≥ 27).
 #
 # Zusätzliche Voraussetzungen gegenüber ci/testflight.sh (einmalig, alle per
 # App-Store-Connect-API am 2026-09-04 eingerichtet):
