@@ -237,6 +237,28 @@ This version removes the only network code path the app had: images referenced b
 
 ---
 
+## iOS 1.7: iPhone Duo und iOS 27 (T-2026-479, 26.12.2026)
+
+Build: iOS **1.7 (18)**, gebaut mit Xcode 27.2, von `main` ab Merge `7f5c337`. Nur iOS,
+macOS bleibt bei 1.5.1. Noch **nicht** zur Prüfung eingereicht, dafür braucht es Erics
+ausdrückliches Ja.
+
+### Neu in dieser Version / Release Notes: iOS 1.7 (de-DE)
+
+```
+• Angepasst an das iPhone Duo: Die Knöpfe sitzen in der Leiste an der Seite, und aufgeklappt nutzt die App den ganzen Bildschirm. Breite Tabellen zeigen dadurch mehr Spalten.
+• Beim Auf- und Zuklappen und beim Drehen bleibst du an derselben Stelle im Dokument. Noch nicht gesicherter Text bleibt erhalten.
+• Beim Schreiben bleibt die aktuelle Zeile zuverlässiger über der Tastatur sichtbar, auch bei schnellen Zeilenumbrüchen und nach dem Einfügen langer Texte.
+```
+
+### What's New / Release Notes: iOS 1.7 (en-US)
+
+```
+• Ready for iPhone Duo: the buttons sit in the bar at the side, and unfolded the app uses the whole screen, so wide tables show more columns.
+• Folding, unfolding, and rotating keep you at the same spot in the document. Unsaved text is kept.
+• While typing, the current line stays visible above the keyboard more reliably, even with quick line breaks and after pasting long text.
+```
+
 ## iOS 1.6.1 / macOS 1.5.1 — Stelle merken, Schreibzeile über der Tastatur, große Dokumente (T-2026-337, -345, -328, 12.10.2026)
 
 Builds: iOS **1.6.1 (17)**, macOS **1.5.1 (25)**, gemeinsam von `main` mit allen drei
